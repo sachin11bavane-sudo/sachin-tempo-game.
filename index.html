@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sachin's Highway Race</title>
+    <style>
+        body { margin: 0; background: #333; overflow: hidden; font-family: 'Arial', sans-serif; }
+        #ui { position: absolute; width: 100%; color: white; text-align: center; top: 15px; z-index: 10; text-shadow: 2px 2px black; pointer-events: none; }
+        canvas { display: block; background: #444; margin: 0 auto; border-left: 6px solid #555; border-right: 6px solid #555; }
+        .controls { position: absolute; bottom: 40px; width: 100%; display: flex; justify-content: center; gap: 30px; }
+        .btn { width: 75px; height: 75px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 3px solid white; color: white; font-size: 30px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="ui">
+    <h2 style="margin:0;">SACHIN TEMPO RACE</h2>
+    <div style="font-size: 20px;">Score: <span id="score">0</span></div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="controls">
+    <button class="btn" ontouchstart="move(-40)" onmousedown="move(-40)">◀</button>
+    <button class="btn" ontouchstart="move(40)" onmousedown="move(40)">▶</button>
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    
+    canvas.width = window.innerWidth > 400 ? 400 : window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let score = 0;
+    let gameActive = true;
+    let speed = 8;
+    let myTempo = { x: canvas.width/2 - 25, y: canvas.height - 150, w: 45, h: 80 };
+    let traffic = [];
+
+    function drawCar(x, y, w, h, color, isPlayer) {
+        // Main Body
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+        
+        // Windshield (Front Window)
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.fillRect(x + 5, y + 15, w - 10, 15);
+
+        // Rear Window
+        ctx.fillRect(x + 5, y + h - 20, w - 10, 10);
+
+        // Lights
+        ctx.fillStyle = isPlayer ? "white" : "red"; // Player has headlights, enemies have tail lights
+        ctx.fillRect(x + 5, y + (isPlayer ? 2 : h-5), 10, 3);
+        ctx.fillRect(x + w - 15, y + (isPlayer ? 2 : h-5), 10, 3);
+
+        if(isPlayer) {
+            ctx.fillStyle = "white";
+            ctx.font = "bold 10px Arial";
+            ctx.fillText("SACHIN", x + 4, y + 50);
+        }
+    }
+
+    function drawRoad() {
+        ctx.fillStyle = "#333";
+        ctx.fillRect(0,0, canvas.width, canvas.height);
+        
+        // Lane markings
+        ctx.strokeStyle = "#fff";
+        ctx.setLineDash([30, 30]);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(canvas.width/2, 0); ctx.lineTo(canvas.width/2, canvas.height);
+        ctx.stroke();
+    }
+
+    function spawnTraffic() {
+        if(Math.random() < 0.03) {
+            let xPos = Math.random() * (canvas.width - 50);
+            let colors = ["#e74c3c", "#f1c40f", "#2ecc71", "#9b59b6"];
+            traffic.push({ x: xPos, y: -100, w: 45, h: 75, color: colors[Math.floor(Math.random()*colors.length)] });
+        }
+    }
+
+    function moveTraffic() {
+        traffic.forEach((car, i) => {
+            car.y += speed;
+            drawCar(car.x, car.y, car.w, car.h, car.color, false);
+
+            // Real Collision
+            if (myTempo.x < car.x + car.w && myTempo.x + myTempo.w > car.x &&
+                myTempo.y < car.y + car.h && myTempo.y + myTempo.h > car.y) {
+                gameActive = false;
+                alert("GAME OVER! Score: " + score);
+                location.reload();
+            }
+
+            if(car.y > canvas.height) {
+                traffic.splice(i, 1);
+                score++;
+                document.getElementById("score").innerText = score;
+                if(score % 10 === 0) speed += 0.5;
+            }
+        });
+    }
+
+    function move(dir) {
+        if(myTempo.x + dir > 0 && myTempo.x + dir < canvas.width - 45) {
+            myTempo.x += dir;
+        }
+    }
+
+    function gameLoop() {
+        if(!gameActive) return;
+        ctx.clearRect(0,0, canvas.width, canvas.height);
+        drawRoad();
+        drawCar(myTempo.x, myTempo.y, myTempo.w, myTempo.h, "#0046ad", true);
+        spawnTraffic();
+        moveTraffic();
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+</script>
+</body>
+</html>
